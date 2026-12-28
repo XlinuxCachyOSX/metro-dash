@@ -343,6 +343,7 @@ export class MetroDashGame {
     this.speed = Math.min(maxSpeed, 24 + this.distance * 0.011);
     const activeSpeed = p.jetpackTimer > 0 ? this.speed * 1.45 : this.speed;
 
+    const prevZ = p.z;
     const dz = activeSpeed * dt;
     p.z += dz;
     this.distance += dz;
@@ -535,10 +536,12 @@ export class MetroDashGame {
       }
 
       const isCoin = col.kind === 'coin';
-      const hitX = Math.abs(col.x - p.x) < (isCoin ? 0.34 : 1.05);
-      const hitZ = Math.abs(col.z - p.z) < (isCoin ? 0.45 : 1.2);
+      const hitX = Math.abs(col.x - p.x) < (isCoin ? 0.16 : 1.05);
+      const hitZ = isCoin
+        ? prevZ - 0.14 <= col.z && p.z + 0.14 >= col.z
+        : Math.abs(col.z - p.z) < 1.2;
       const hitY = isCoin
-        ? col.y >= p.y + 0.15 && col.y <= p.y + (p.rollTimer > 0 ? 0.95 : 1.55)
+        ? Math.abs(col.y - (p.y + (p.rollTimer > 0 ? 0.45 : 0.85))) < 0.32
         : col.y >= p.y - 0.5 && col.y <= p.y + 2.25;
 
       if (hitX && hitZ && hitY) {
