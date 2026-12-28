@@ -2,6 +2,39 @@ import { BIOMES, LANE_WIDTH, Renderer3D } from './renderer3d.js';
 import { WorldGenerator } from './world.js';
 import { SKINS, getUpgradeDuration } from './storage.js';
 
+const ANIM_PRESETS = {
+  fast: {
+    laneLerp: 28,
+    dashDur: 0.13,
+    jumpSquash: 1.12,
+    landSquash: 0.88,
+    squashRecover: 24,
+    bankMax: 0.015,
+    dustChance: 0.08,
+    burstMult: 0.6,
+  },
+  smooth: {
+    laneLerp: 16,
+    dashDur: 0.22,
+    jumpSquash: 1.24,
+    landSquash: 0.74,
+    squashRecover: 14,
+    bankMax: 0.04,
+    dustChance: 0.25,
+    burstMult: 1.0,
+  },
+  super: {
+    laneLerp: 14,
+    dashDur: 0.28,
+    jumpSquash: 1.38,
+    landSquash: 0.62,
+    squashRecover: 11,
+    bankMax: 0.072,
+    dustChance: 0.55,
+    burstMult: 1.7,
+  },
+};
+
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
@@ -111,6 +144,10 @@ export class MetroDashGame {
     this.resetRunState();
   }
 
+  getAnimPreset() {
+    return ANIM_PRESETS[this.save.animMode] || ANIM_PRESETS.smooth;
+  }
+
   switchLane(dir) {
     if (this.mode !== 'playing') return;
     const next = clamp(this.player.lane + dir, -1, 1);
@@ -141,10 +178,12 @@ export class MetroDashGame {
       this.sound.playLaneSwitch();
     }
 
+    const anim = this.getAnimPreset();
     this.player.prevLane = oldLane;
     this.player.lane = next;
     this.player.targetX = next * LANE_WIDTH;
-    this.player.laneSwitchTimer = 0.22;
+    this.player.laneSwitchTimer = anim.dashDur;
+    this.player.laneSwitchDur = anim.dashDur;
     this.player.laneSwitchDir = dir;
     if (this.player.y <= this.player.groundY + 0.2) {
       this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#cbd5e1', 5);
@@ -170,7 +209,7 @@ export class MetroDashGame {
     this.player.rollTimer = 0;
     this.player.jumpBuffered = 0;
     this.player.coyoteTimer = 0;
-    this.player.squashY = 1.26;
+    this.player.squashY = this.getAnimPreset().jumpSquash;
     this.sound.playJump(superJump);
     this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#e2e8f0', 6);
     this.cb.onMissionEvent('jumps', 1);
@@ -225,7 +264,8 @@ export class MetroDashGame {
   }
 
   spawnBurst(x, y, z, color, count = 10) {
-    for (let i = 0; i < count; i++) {
+    const total = Math.max(2, Math.round(count * this.getAnimPreset().burstMult));
+    for (let i = 0; i < total; i++) {
       this.particles.push({
         x: x + (Math.random() - 0.5) * 0.6,
         y: y + Math.random() * 0.5,
@@ -301,16 +341,17 @@ export class MetroDashGame {
 
     this.world.ensureAhead(p.z);
 
+    const anim = this.getAnimPreset();
     // Snappier lateral smoothing, speed-linked run cycle, camera banking & squash recovery
-    p.x += (p.targetX - p.x) * Math.min(1, dt * 18);
-    p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+    p.x += (p.targetX - p.x) * Math.min(1, dt * anim.laneLerp);
+    p.squashY += (1 - p.squashY) * Math.min(1, dt * anim.squashRecover);
     p.runPhase += activeSpeed * 0.72 * dt;
-    const targetBank = clamp((p.targetX - p.x) * 0.015, -0.045, 0.045);
+    const targetBank = clamp((p.targetX - p.x) * (anim.bankMax / 3.2), -anim.bankMax, anim.bankMax);
     p.camBank += (targetBank - p.camBank) * Math.min(1, dt * 12);
     if (p.rollTimer > 0) p.rollSpin += dt * 18;
 
     // Subtle running footstep dust puffs on ground
-    if (p.y <= p.groundY + 0.1 && p.rollTimer <= 0 && p.jetpackTimer <= 0 && Math.random() < 0.25) {
+    if (p.y <= p.groundY + 0.1 && p.rollTimer <= 0 && p.jetpackTimer <= 0 && Math.random() < anim.dustChance) {
       this.particles.push({
         x: p.x + (Math.random() - 0.5) * 0.35,
         y: p.y + 0.06,
@@ -385,7 +426,7 @@ export class MetroDashGame {
       p.groundY = this.computeGroundY(p.x, p.z, p.y);
       if (p.y <= p.groundY) {
         if (wasInAir) {
-          p.squashY = 0.72;
+          p.squashY = anim.landSquash;
           this.spawnBurst(p.x, p.groundY + 0.08, p.z, '#cbd5e1', 5);
         }
         p.y = p.groundY;
@@ -676,6 +717,7 @@ export class MetroDashGame {
       distance: this.distance,
       guardProximity: this.guardProximity,
       shake: this.shake,
+      animMode: this.save.animMode || 'smooth',
     });
   }
 }

@@ -91,6 +91,12 @@
             <button id="btn-mute-start" class="btn-secondary">🔊 SOUND ON</button>
             <button id="btn-fullscreen-start" class="btn-secondary">⛶ FULLSCREEN</button>
           </div>
+          <div class="anim-picker" role="group" aria-label="Animation style">
+            <span class="anim-label">ANIMATIONS:</span>
+            <button class="anim-btn" data-anim="fast">⚡ FAST</button>
+            <button class="anim-btn active" data-anim="smooth">✨ SMOOTH</button>
+            <button class="anim-btn" data-anim="super">🔥 SUPER</button>
+          </div>
         </div>
 
         <div class="controls-guide">
@@ -110,6 +116,11 @@
         <div class="pause-stats">
           <div>Score: <strong id="pause-score">0</strong></div>
           <div>Run Coins: <strong id="pause-coins">0</strong></div>
+        </div>
+        <div class="anim-picker compact" role="group" aria-label="Animation style">
+          <button class="anim-btn" data-anim="fast">⚡ FAST</button>
+          <button class="anim-btn active" data-anim="smooth">✨ SMOOTH</button>
+          <button class="anim-btn" data-anim="super">🔥 SUPER</button>
         </div>
         <div class="modal-actions vertical">
           <button id="btn-resume" class="btn-primary">RESUME RUN</button>

@@ -190,6 +190,7 @@ function defaultSave() {
       multiplier: 0,
     },
     muted: false,
+    animMode: 'smooth',
   };
 }
 

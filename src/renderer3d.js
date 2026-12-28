@@ -271,13 +271,16 @@ export class Renderer3D {
       distance,
       guardProximity,
       shake,
+      animMode = 'smooth',
     } = state;
+
+    const animScale = animMode === 'super' ? 1.45 : animMode === 'fast' ? 0.55 : 1.0;
 
     const biomeIdx = Math.floor(distance / 450) % BIOMES.length;
     const biome = BIOMES[biomeIdx];
 
-    const speedZoom = clamp((speed - 24) / 24, 0, 1) * 0.65;
-    const landDip = (1 - (player.squashY || 1)) * 0.45;
+    const speedZoom = clamp((speed - 24) / 24, 0, 1) * 0.65 * animScale;
+    const landDip = (1 - (player.squashY || 1)) * 0.48 * animScale;
     const targetCamX = player.x * 0.56;
     const targetCamY = 4.9 + player.y * 0.68 - landDip;
     const targetCamZ = player.z - (player.jetpackTimer > 0 ? 9.6 : 7.5 + speedZoom);
@@ -359,7 +362,7 @@ export class Renderer3D {
       } else if (item.kind === 'collectible') {
         this.drawCollectible(item.data, time);
       } else if (item.kind === 'player') {
-        this.drawPlayer(item.data, skin, time);
+        this.drawPlayer(item.data, skin, time, animScale);
       } else if (item.kind === 'guard') {
         this.drawGuardAndDog(item.data);
       }
@@ -1132,7 +1135,7 @@ export class Renderer3D {
     }
   }
 
-  drawPlayer(player, skin, time) {
+  drawPlayer(player, skin, time, animScale = 1.0) {
     const ctx = this.ctx;
     const pal = skin.palette;
 
@@ -1174,10 +1177,11 @@ export class Renderer3D {
     const hasBoard = player.hoverboardTimer > 0;
     const hasSneakers = player.sneakersTimer > 0;
 
-    const dashProgress = player.laneSwitchTimer > 0 ? Math.sin((player.laneSwitchTimer / 0.22) * Math.PI) : 0;
+    const dashDur = player.laneSwitchDur || 0.22;
+    const dashProgress = player.laneSwitchTimer > 0 ? Math.sin((player.laneSwitchTimer / dashDur) * Math.PI) : 0;
     const dashDir = player.laneSwitchDir || 0;
-    const dashHop = !isAir && !isRolling ? dashProgress * 0.26 : 0;
-    const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34, -0.48, 0.48);
+    const dashHop = !isAir && !isRolling ? dashProgress * 0.26 * animScale : 0;
+    const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34 * animScale, -0.55, 0.55);
     const sqY = player.squashY || 1;
     const sqX = 1 / Math.sqrt(sqY);
     const boardBob = hasBoard ? Math.sin(time * 9) * 0.08 : 0;

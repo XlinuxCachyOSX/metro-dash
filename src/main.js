@@ -99,11 +99,19 @@ function syncMuteButtons() {
   el.btnMuteStart.textContent = save.muted ? '🔇 SOUND OFF' : '🔊 SOUND ON';
 }
 
+function syncAnimButtons() {
+  const mode = save.animMode || 'smooth';
+  document.querySelectorAll('.anim-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.anim === mode);
+  });
+}
+
 function refreshStartStats() {
   el.startBest.textContent = save.bestScore.toLocaleString();
   el.startCoins.textContent = save.totalCoins.toLocaleString();
   el.startMult.textContent = `x${save.baseMultiplier}`;
   syncMuteButtons();
+  syncAnimButtons();
 }
 
 function updateHud(snap) {
@@ -498,6 +506,15 @@ el.canvas.addEventListener('pointerup', () => {
     }
   }
   pointerDown = false;
+});
+
+document.querySelectorAll('.anim-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    save.animMode = btn.dataset.anim;
+    persistSave(save);
+    syncAnimButtons();
+    sound.playLaneSwitch();
+  });
 });
 
 // Initialize
