@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Metro Dash — Endless Subway Runner</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-left">
+          <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" rx="1.5" />
+              <rect x="14" y="4" width="4" height="16" rx="1.5" />
+            </svg>
+          </button>
+          <button id="btn-mute-hud" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle sound">
+            <span class="sound-icon">🔊</span>
+          </button>
+          <div id="powerup-bars" class="powerup-bars"></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="stat-pill multiplier-pill">
+            <span id="hud-multiplier">x1</span>
+          </div>
+          <div class="stat-pill dist-pill">
+            <span id="hud-distance">0m</span>
+          </div>
+          <div class="stat-pill score-pill">
+            <span id="hud-score">000000</span>
+          </div>
+          <div class="stat-pill coin-pill">
+            <span class="coin-dot"></span>
+            <span id="hud-run-coins">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="milestone-banner" class="milestone-banner hidden"></div>
+
+      <div class="hud-bottom">
+        <button id="btn-hoverboard" class="board-btn" title="Activate Hoverboard (Space / Double-Tap)">
+          <span class="board-icon">🛹</span>
+          <span class="board-label">BOARD</span>
+          <span id="hud-board-count" class="board-count">3</span>
+        </button>
+        <div id="mission-toast" class="mission-toast hidden"></div>
+      </div>
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="screen-start" class="overlay active">
+      <div class="title-card">
+        <div class="badge-top">ENDLESS SUBWAY RUNNER</div>
+        <h1 class="game-title">
+          <span class="title-metro">METRO</span>
+          <span class="title-dash">DASH</span>
+        </h1>
+        <p class="subtitle">Dodge oncoming trains, leap over barriers, grind the roofs &amp; grab the loot!</p>
+
+        <div class="summary-strip">
+          <div class="summary-item">
+            <span class="summary-label">BEST SCORE</span>
+            <span id="start-best-score" class="summary-value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">COINS</span>
+            <span id="start-total-coins" class="summary-value gold">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">MULTIPLIER</span>
+            <span id="start-multiplier" class="summary-value cyan">x1</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary pulse">TAP OR PRESS SPACE TO RUN</button>
+          <div class="menu-secondary-row">
+            <button id="btn-open-shop" class="btn-secondary">🛒 SHOP &amp; SKINS</button>
+            <button id="btn-open-missions" class="btn-secondary">🎯 MISSIONS</button>
+            <button id="btn-mute-start" class="btn-secondary">🔊 SOUND ON</button>
+          </div>
+        </div>
+
+        <div class="controls-guide">
+          <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Switch Lane</span>
+          <span><kbd>↑</kbd> / <kbd>W</kbd> Jump</span>
+          <span><kbd>↓</kbd> / <kbd>S</kbd> Roll / Fast Drop</span>
+          <span><kbd>Space</kbd> Hoverboard</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay">
+      <div class="modal-card compact">
+        <h2>PAUSED</h2>
+        <div class="pause-stats">
+          <div>Score: <strong id="pause-score">0</strong></div>
+          <div>Run Coins: <strong id="pause-coins">0</strong></div>
+        </div>
+        <div class="modal-actions vertical">
+          <button id="btn-resume" class="btn-primary">RESUME RUN</button>
+          <button id="btn-restart-pause" class="btn-secondary">RESTART</button>
+          <button id="btn-home-pause" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="screen-gameover" class="overlay">
+      <div class="modal-card">
+        <div id="new-best-banner" class="new-best hidden">🏆 NEW HIGH SCORE!</div>
+        <h2>BUSTED!</h2>
+        <p id="gameover-reason" class="gameover-reason">Caught by the track guard!</p>
+
+        <div class="gameover-grid">
+          <div class="go-stat">
+            <span class="go-label">SCORE</span>
+            <span id="go-score" class="go-val">0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">BEST</span>
+            <span id="go-best" class="go-val">0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">COINS COLLECTED</span>
+            <span id="go-coins" class="go-val gold">+0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">DISTANCE</span>
+            <span id="go-distance" class="go-val cyan">0m</span>
+          </div>
+        </div>
+
+        <div class="modal-actions vertical">
+          <button id="btn-play-again" class="btn-primary">RUN AGAIN (SPACE)</button>
+          <div class="menu-secondary-row">
+            <button id="btn-go-shop" class="btn-secondary">🛒 SHOP</button>
+            <button id="btn-go-home" class="btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop & Upgrades Modal -->
+    <div id="screen-shop" class="overlay">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2>SHOP &amp; GEAR</h2>
+          <div class="stat-pill coin-pill">
+            <span class="coin-dot"></span>
+            <span id="shop-coins">0</span>
+          </div>
+        </div>
+
+        <div class="shop-tabs">
+          <button class="tab-btn active" data-tab="upgrades">UPGRADES &amp; BOARDS</button>
+          <button class="tab-btn" data-tab="skins">RUNNERS</button>
+        </div>
+
+        <div id="shop-tab-upgrades" class="shop-list"></div>
+        <div id="shop-tab-skins" class="shop-list hidden"></div>
+
+        <div class="modal-footer">
+          <button id="btn-close-shop" class="btn-primary">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Missions Modal -->
+    <div id="screen-missions" class="overlay">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2>MISSIONS</h2>
+          <div class="stat-pill multiplier-pill">
+            <span id="missions-mult">x1</span>
+          </div>
+        </div>
+        <p class="missions-desc">Complete all 3 active missions to permanently raise your Score Multiplier!</p>
+        <div id="missions-list" class="missions-list"></div>
+        <div class="modal-footer">
+          <button id="btn-close-missions" class="btn-primary">BACK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
