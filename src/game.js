@@ -66,6 +66,8 @@ export class MetroDashGame {
     this.world.reset();
     this.particles = [];
     this.popups = [];
+    this.rings = [];
+    this.ghostTrail = [];
     this.speed = 24;
     this.score = 0;
     this.runCoins = 0;
@@ -185,7 +187,10 @@ export class MetroDashGame {
     this.player.laneSwitchTimer = anim.dashDur;
     this.player.laneSwitchDur = anim.dashDur;
     this.player.laneSwitchDir = dir;
-    if (this.player.y <= this.player.groundY + 0.2) {
+    if (this.save.animMode === 'super') {
+      this.spawnRing(this.player.x, this.player.y + 0.6, this.player.z, '#22d3ee', 1.6);
+      this.spawnBurst(this.player.x, this.player.y + 0.5, this.player.z, '#38bdf8', 8);
+    } else if (this.player.y <= this.player.groundY + 0.2) {
       this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#cbd5e1', 5);
     }
   }
@@ -212,6 +217,10 @@ export class MetroDashGame {
     this.player.squashY = this.getAnimPreset().jumpSquash;
     this.sound.playJump(superJump);
     this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#e2e8f0', 6);
+    if (this.save.animMode === 'super') {
+      this.spawnRing(this.player.x, this.player.y + 0.1, this.player.z, '#facc15', 1.9);
+      this.player.jumpFlip = 0.01;
+    }
     this.cb.onMissionEvent('jumps', 1);
   }
 
@@ -248,6 +257,19 @@ export class MetroDashGame {
     this.cb.onMissionEvent('boards', 1);
     this.cb.onSaveDirty();
     this.cb.onHudUpdate(this.getHudSnapshot());
+  }
+
+  spawnRing(x, y, z, color = '#22d3ee', maxR = 1.8) {
+    this.rings.push({
+      x,
+      y,
+      z,
+      color,
+      r: 0.25,
+      maxR,
+      life: 0.36,
+      maxLife: 0.36,
+    });
   }
 
   spawnPopup(text, x, y, z, color = '#fde047') {
@@ -349,6 +371,33 @@ export class MetroDashGame {
     const targetBank = clamp((p.targetX - p.x) * (anim.bankMax / 3.2), -anim.bankMax, anim.bankMax);
     p.camBank += (targetBank - p.camBank) * Math.min(1, dt * 12);
     if (p.rollTimer > 0) p.rollSpin += dt * 18;
+    if (p.jumpFlip > 0) {
+      p.jumpFlip += dt * 10.5;
+      if (p.jumpFlip >= Math.PI * 2) p.jumpFlip = 0;
+    }
+
+    // Super mode: neon afterimage ghost trail & extra sparks
+    if (this.save.animMode === 'super') {
+      this.ghostTrail.push({ x: p.x, y: p.y, z: p.z, life: 0.26, maxLife: 0.26 });
+      if (this.ghostTrail.length > 12) this.ghostTrail.shift();
+      if (Math.random() < 0.7) {
+        const sparkColors = ['#22d3ee', '#f472b6', '#fde047', '#4ade80'];
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 0.7,
+          y: p.y + 0.2 + Math.random() * 1.1,
+          z: p.z - 0.3,
+          vx: (Math.random() - 0.5) * 2.5,
+          vy: 0.8 + Math.random() * 2.2,
+          vz: -3.5,
+          size: 0.12,
+          color: sparkColors[(Math.random() * sparkColors.length) | 0],
+          life: 0.32,
+          maxLife: 0.32,
+        });
+      }
+    } else if (this.ghostTrail.length > 0) {
+      this.ghostTrail.length = 0;
+    }
 
     // Subtle running footstep dust puffs on ground
     if (p.y <= p.groundY + 0.1 && p.rollTimer <= 0 && p.jetpackTimer <= 0 && Math.random() < anim.dustChance) {
@@ -428,9 +477,14 @@ export class MetroDashGame {
         if (wasInAir) {
           p.squashY = anim.landSquash;
           this.spawnBurst(p.x, p.groundY + 0.08, p.z, '#cbd5e1', 5);
+          if (this.save.animMode === 'super') {
+            this.spawnRing(p.x, p.groundY + 0.08, p.z, '#38bdf8', 2.4);
+            this.shake = Math.max(this.shake, 0.18);
+          }
         }
         p.y = p.groundY;
         p.vy = 0;
+        p.jumpFlip = 0;
         p.coyoteTimer = 0.5;
         if (p.jumpBuffered > 0) {
           this.executeJump();
@@ -491,6 +545,9 @@ export class MetroDashGame {
           this.score += 10 * mult;
           this.sound.playCoin();
           this.spawnBurst(col.x, col.y, col.z, '#fde047', 6);
+          if (this.save.animMode === 'super') {
+            this.spawnRing(col.x, col.y, col.z, '#fde047', 1.3);
+          }
           this.cb.onMissionEvent('coins', 1);
         } else if (col.kind === 'mystery') {
           this.applyMysteryBox();
@@ -512,6 +569,19 @@ export class MetroDashGame {
       pt.vy -= 12 * dt;
       pt.life -= dt;
       if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const rg = this.rings[i];
+      rg.life -= dt;
+      const t = 1 - rg.life / rg.maxLife;
+      rg.r = 0.25 + (rg.maxR - 0.25) * t;
+      if (rg.life <= 0) this.rings.splice(i, 1);
+    }
+
+    for (let i = this.ghostTrail.length - 1; i >= 0; i--) {
+      this.ghostTrail[i].life -= dt;
+      if (this.ghostTrail[i].life <= 0) this.ghostTrail.splice(i, 1);
     }
 
     for (let i = this.popups.length - 1; i >= 0; i--) {
@@ -710,6 +780,8 @@ export class MetroDashGame {
       collectibles: this.world.collectibles,
       buildings: this.world.buildings,
       particles: this.particles,
+      rings: this.rings,
+      ghostTrail: this.ghostTrail,
       popups: this.popups,
       skin,
       time: this.time,

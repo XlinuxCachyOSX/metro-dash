@@ -264,6 +264,8 @@ export class Renderer3D {
       collectibles,
       buildings,
       particles,
+      rings,
+      ghostTrail,
       popups,
       skin,
       time,
@@ -368,12 +370,18 @@ export class Renderer3D {
       }
     }
 
+    if (ghostTrail && ghostTrail.length > 0 && animMode === 'super') {
+      this.drawGhostTrail(ghostTrail, skin);
+    }
+    if (rings && rings.length > 0) {
+      this.drawRings(rings);
+    }
     this.drawParticles(particles);
     if (popups && popups.length > 0) {
       this.drawPopups(popups);
     }
-    if (speed > 34 || player.jetpackTimer > 0 || player.hoverboardTimer > 0) {
-      this.drawSpeedLines(time, speed, player.jetpackTimer > 0, player.hoverboardTimer > 0);
+    if (animMode === 'super' || speed > 34 || player.jetpackTimer > 0 || player.hoverboardTimer > 0) {
+      this.drawSpeedLines(time, speed, player.jetpackTimer > 0, player.hoverboardTimer > 0, animMode === 'super');
     }
 
     // Subtle atmospheric horizon fog band
@@ -1158,6 +1166,22 @@ export class Renderer3D {
       ctx.globalAlpha = 0.5;
     }
 
+    // Super mode glowing aura
+    if (animScale > 1.2) {
+      const auraP = this.project(player.x, player.y + 1.0, player.z);
+      if (auraP) {
+        const ar = clamp(1.3 * s * (1 + Math.sin(time * 10) * 0.1), 16, 96);
+        const auraGrad = ctx.createRadialGradient(auraP.x, auraP.y, ar * 0.1, auraP.x, auraP.y, ar);
+        auraGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+        auraGrad.addColorStop(0.6, 'rgba(244, 114, 182, 0.16)');
+        auraGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(auraP.x, auraP.y, ar, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     if (player.magnetTimer > 0) {
       const auraCenter = this.project(player.x, player.y + 0.95, player.z);
       if (auraCenter) {
@@ -1181,7 +1205,7 @@ export class Renderer3D {
     const dashProgress = player.laneSwitchTimer > 0 ? Math.sin((player.laneSwitchTimer / dashDur) * Math.PI) : 0;
     const dashDir = player.laneSwitchDir || 0;
     const dashHop = !isAir && !isRolling ? dashProgress * 0.26 * animScale : 0;
-    const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34 * animScale, -0.55, 0.55);
+    const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34 * animScale + (player.jumpFlip ? Math.sin(player.jumpFlip) * 0.45 : 0), -0.65, 0.65);
     const sqY = player.squashY || 1;
     const sqX = 1 / Math.sqrt(sqY);
     const boardBob = hasBoard ? Math.sin(time * 9) * 0.08 : 0;
@@ -1683,6 +1707,42 @@ export class Renderer3D {
     }
   }
 
+  drawGhostTrail(trail, skin) {
+    const ctx = this.ctx;
+    for (const g of trail) {
+      const p = this.project(g.x, g.y + 0.95, g.z);
+      if (!p) continue;
+      const alpha = clamp((g.life / g.maxLife) * 0.38, 0, 0.4);
+      const w = clamp(0.66 * p.scale, 6, 48);
+      const h = clamp(1.4 * p.scale, 12, 95);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = skin.palette.accent;
+      ctx.beginPath();
+      ctx.roundRect(p.x - w * 0.5, p.y - h * 0.5, w, h, w * 0.4);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawRings(rings) {
+    const ctx = this.ctx;
+    for (const rg of rings) {
+      const p = this.project(rg.x, rg.y, rg.z);
+      if (!p) continue;
+      const rx = clamp(rg.r * p.scale, 4, 140);
+      const ry = rx * 0.38;
+      ctx.save();
+      ctx.globalAlpha = clamp(rg.life / rg.maxLife, 0, 1);
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = Math.max(2, clamp(0.1 * p.scale, 2, 7));
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   drawParticles(particles) {
     const ctx = this.ctx;
     for (const pt of particles) {
@@ -1719,14 +1779,16 @@ export class Renderer3D {
     }
   }
 
-  drawSpeedLines(time, speed, isJetpack, hasBoard) {
+  drawSpeedLines(time, speed, isJetpack, hasBoard, isSuper = false) {
     const ctx = this.ctx;
-    const count = isJetpack ? 16 : 10;
-    const alpha = isJetpack ? 0.3 : clamp((speed - 32) / 36, 0.08, 0.24);
+    const count = isSuper ? 20 : isJetpack ? 16 : 10;
+    const alpha = isSuper ? 0.32 : isJetpack ? 0.3 : clamp((speed - 32) / 36, 0.08, 0.24);
     ctx.strokeStyle = isJetpack
       ? `rgba(56, 189, 248, ${alpha})`
       : hasBoard
       ? `rgba(34, 211, 238, ${alpha})`
+      : isSuper
+      ? `rgba(250, 204, 21, ${alpha})`
       : `rgba(255, 255, 255, ${alpha})`;
     ctx.lineWidth = 2;
 
