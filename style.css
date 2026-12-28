@@ -358,8 +358,46 @@ body {
 
 .subtitle {
   color: #cbd5e1;
-  margin: 12px 0 20px;
+  margin: 12px 0 16px;
   font-size: 0.96rem;
+}
+
+.runner-showcase {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.runner-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid var(--cyan);
+  box-shadow: 0 6px 16px rgba(34, 211, 238, 0.25);
+  flex-shrink: 0;
+}
+
+.runner-showcase-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  color: #fff;
+}
+
+.shop-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
 .summary-strip {

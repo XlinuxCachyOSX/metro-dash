@@ -7,6 +7,7 @@ export const SKINS = [
     desc: 'Classic hoodie, red cap & fresh kicks.',
     price: 0,
     icon: '🧢',
+    avatar: 'assets/characters/street.jpg',
     palette: {
       hoodie: '#ef4444',
       hoodieShade: '#b91c1c',
@@ -23,6 +24,7 @@ export const SKINS = [
     desc: 'Neon visor and electric cyan jacket.',
     price: 250,
     icon: '⚡',
+    avatar: 'assets/characters/cyber.jpg',
     palette: {
       hoodie: '#06b6d4',
       hoodieShade: '#0e7490',
@@ -39,6 +41,7 @@ export const SKINS = [
     desc: 'Stealth midnight suit with crimson scarf.',
     price: 600,
     icon: '🥷',
+    avatar: 'assets/characters/ninja.jpg',
     palette: {
       hoodie: '#1f2937',
       hoodieShade: '#111827',
@@ -55,6 +58,7 @@ export const SKINS = [
     desc: 'Solid chrome-gold plating for legends.',
     price: 1200,
     icon: '🤖',
+    avatar: 'assets/characters/gold.jpg',
     palette: {
       hoodie: '#f59e0b',
       hoodieShade: '#b45309',
@@ -71,6 +75,7 @@ export const SKINS = [
     desc: 'Spiky emerald dino onesie with a bouncing tail.',
     price: 450,
     icon: '🦖',
+    avatar: 'assets/characters/dino.jpg',
     palette: {
       hoodie: '#16a34a',
       hoodieShade: '#14532d',
@@ -87,6 +92,7 @@ export const SKINS = [
     desc: 'Neon magenta jacket & glowing DJ headphones.',
     price: 850,
     icon: '🎧',
+    avatar: 'assets/characters/nova.jpg',
     palette: {
       hoodie: '#ec4899',
       hoodieShade: '#9d174d',

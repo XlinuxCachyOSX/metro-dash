@@ -36,6 +36,8 @@ const el = {
   startBest: document.getElementById('start-best-score'),
   startCoins: document.getElementById('start-total-coins'),
   startMult: document.getElementById('start-multiplier'),
+  startRunnerAvatar: document.getElementById('start-runner-avatar'),
+  startRunnerName: document.getElementById('start-runner-name'),
 
   pauseScore: document.getElementById('pause-score'),
   pauseCoins: document.getElementById('pause-coins'),
@@ -110,6 +112,15 @@ function refreshStartStats() {
   el.startBest.textContent = save.bestScore.toLocaleString();
   el.startCoins.textContent = save.totalCoins.toLocaleString();
   el.startMult.textContent = `x${save.baseMultiplier}`;
+  const eqSkin = SKINS.find((s) => s.id === save.equippedSkin) || SKINS[0];
+  if (el.startRunnerAvatar && eqSkin.avatar) {
+    el.startRunnerAvatar.src = eqSkin.avatar;
+    el.startRunnerAvatar.alt = eqSkin.name;
+    el.startRunnerAvatar.style.borderColor = eqSkin.palette.accent;
+  }
+  if (el.startRunnerName) {
+    el.startRunnerName.textContent = eqSkin.name;
+  }
   syncMuteButtons();
   syncAnimButtons();
 }
@@ -261,7 +272,7 @@ function renderShop() {
     return `
       <div class="shop-item">
         <div class="shop-item-info">
-          <div class="shop-icon" style="background:linear-gradient(135deg,${sk.palette.hoodie},${sk.palette.hoodieShade});border:2px solid ${sk.palette.accent}">${sk.icon}</div>
+          <img class="shop-avatar" src="${sk.avatar}" alt="${sk.name}" style="border:2px solid ${sk.palette.accent}" />
           <div>
             <div class="shop-title">${sk.name}</div>
             <div class="shop-desc">${sk.desc}</div>
