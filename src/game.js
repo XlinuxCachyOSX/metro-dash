@@ -60,6 +60,7 @@ export class MetroDashGame {
       hoverboardTimer: 0,
       jumpBuffered: 0,
       rollBuffered: 0,
+      coyoteTimer: 0,
     };
   }
 
@@ -144,7 +145,7 @@ export class MetroDashGame {
     if (this.player.jetpackTimer > 0) return;
 
     const onGround = this.player.y <= this.player.groundY + 0.16;
-    if (onGround) {
+    if (onGround || this.player.coyoteTimer > 0) {
       this.executeJump();
     } else {
       this.player.jumpBuffered = 0.18;
@@ -157,6 +158,7 @@ export class MetroDashGame {
     this.player.vy = superJump ? 18.8 : 14.5;
     this.player.rollTimer = 0;
     this.player.jumpBuffered = 0;
+    this.player.coyoteTimer = 0;
     this.sound.playJump(superJump);
     this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#e2e8f0', 6);
     this.cb.onMissionEvent('jumps', 1);
@@ -297,6 +299,7 @@ export class MetroDashGame {
     if (p.hoverboardTimer > 0) p.hoverboardTimer = Math.max(0, p.hoverboardTimer - dt);
     if (p.jumpBuffered > 0) p.jumpBuffered = Math.max(0, p.jumpBuffered - dt);
     if (p.rollBuffered > 0) p.rollBuffered = Math.max(0, p.rollBuffered - dt);
+    if (p.coyoteTimer > 0) p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
 
     // Trail particles when Hoverboard is active
     if (p.hoverboardTimer > 0 && Math.random() < 0.55) {
@@ -332,6 +335,7 @@ export class MetroDashGame {
       if (p.y <= p.groundY) {
         p.y = p.groundY;
         p.vy = 0;
+        p.coyoteTimer = 0.5;
         if (p.jumpBuffered > 0) {
           this.executeJump();
         } else if (p.rollBuffered > 0) {
