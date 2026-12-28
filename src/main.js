@@ -108,6 +108,13 @@ function syncAnimButtons() {
   });
 }
 
+function syncDiffButtons() {
+  const diff = save.difficulty || 'easy';
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.diff === diff);
+  });
+}
+
 function refreshStartStats() {
   el.startBest.textContent = save.bestScore.toLocaleString();
   el.startCoins.textContent = save.totalCoins.toLocaleString();
@@ -123,6 +130,7 @@ function refreshStartStats() {
   }
   syncMuteButtons();
   syncAnimButtons();
+  syncDiffButtons();
 }
 
 function updateHud(snap) {
@@ -524,6 +532,15 @@ document.querySelectorAll('.anim-btn').forEach((btn) => {
     save.animMode = btn.dataset.anim;
     persistSave(save);
     syncAnimButtons();
+    sound.playLaneSwitch();
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    save.difficulty = btn.dataset.diff;
+    persistSave(save);
+    syncDiffButtons();
     sound.playLaneSwitch();
   });
 });

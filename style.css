@@ -564,7 +564,8 @@ button {
   transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
 }
 
-.anim-btn:hover {
+.anim-btn:hover,
+.diff-btn:hover {
   transform: translateY(-1px);
   color: #fff;
 }
@@ -574,6 +575,31 @@ button {
   border-color: rgba(255, 255, 255, 0.45);
   color: #fff;
   box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+}
+
+.diff-btn {
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.diff-btn.active[data-diff="easy"] {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.diff-btn.active[data-diff="extreme"] {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
 }
 
 .controls-guide {

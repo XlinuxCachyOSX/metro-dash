@@ -68,7 +68,7 @@ export class MetroDashGame {
     this.popups = [];
     this.rings = [];
     this.ghostTrail = [];
-    this.speed = 24;
+    this.speed = this.isExtreme() ? 28 : 22;
     this.score = 0;
     this.runCoins = 0;
     this.distance = 0;
@@ -144,6 +144,10 @@ export class MetroDashGame {
     this.mode = 'menu';
     this.sound.stopGroove();
     this.resetRunState();
+  }
+
+  isExtreme() {
+    return this.save.difficulty === 'extreme';
   }
 
   getAnimPreset() {
@@ -339,8 +343,11 @@ export class MetroDashGame {
     const p = this.player;
     this.shake = Math.max(0, this.shake - dt * 2.5);
 
-    const maxSpeed = 48;
-    this.speed = Math.min(maxSpeed, 24 + this.distance * 0.011);
+    const extreme = this.isExtreme();
+    const maxSpeed = extreme ? 56 : 44;
+    const baseSpeed = extreme ? 28 : 22;
+    const ramp = extreme ? 0.015 : 0.0095;
+    this.speed = Math.min(maxSpeed, baseSpeed + this.distance * ramp);
     const activeSpeed = p.jetpackTimer > 0 ? this.speed * 1.45 : this.speed;
 
     const prevZ = p.z;
@@ -357,8 +364,9 @@ export class MetroDashGame {
 
     for (const obs of this.world.obstacles) {
       if (obs.kind === 'moving_train' && obs.z0 < p.z + 115) {
-        obs.z0 -= obs.speed * dt;
-        obs.z1 -= obs.speed * dt;
+        const trainSpd = extreme ? obs.speed * 1.35 : obs.speed;
+        obs.z0 -= trainSpd * dt;
+        obs.z1 -= trainSpd * dt;
       }
     }
 
@@ -486,7 +494,7 @@ export class MetroDashGame {
         p.y = p.groundY;
         p.vy = 0;
         p.jumpFlip = 0;
-        p.coyoteTimer = 0.5;
+        p.coyoteTimer = extreme ? 0.25 : 0.5;
         if (p.jumpBuffered > 0) {
           this.executeJump();
         } else if (p.rollBuffered > 0) {
@@ -536,13 +544,16 @@ export class MetroDashGame {
       }
 
       const isCoin = col.kind === 'coin';
-      const hitX = Math.abs(col.x - p.x) < (isCoin ? 0.01 : 1.05);
-      const hitZ = isCoin
-        ? prevZ - 0.01 <= col.z && p.z + 0.01 >= col.z
-        : Math.abs(col.z - p.z) < 1.2;
-      const hitY = isCoin
-        ? Math.abs(col.y - (p.y + (p.rollTimer > 0 ? 0.45 : 0.75))) < 0.01
-        : col.y >= p.y - 0.5 && col.y <= p.y + 2.25;
+      let hitX, hitZ, hitY;
+      if (isCoin && extreme) {
+        hitX = Math.abs(col.x - p.x) < 0.01;
+        hitZ = prevZ - 0.01 <= col.z && p.z + 0.01 >= col.z;
+        hitY = Math.abs(col.y - (p.y + (p.rollTimer > 0 ? 0.45 : 0.75))) < 0.01;
+      } else {
+        hitX = Math.abs(col.x - p.x) < 1.1;
+        hitZ = Math.abs(col.z - p.z) < 1.25;
+        hitY = col.y >= p.y - 0.5 && col.y <= p.y + 2.25;
+      }
 
       if (hitX && hitZ && hitY) {
         col.collected = true;
@@ -673,7 +684,7 @@ export class MetroDashGame {
       }
 
       const isLaneSwitching = Math.abs(p.targetX - p.x) > 0.32;
-      if (isLaneSwitching && dx > obs.halfW - 0.16) {
+      if (!this.isExtreme() && isLaneSwitching && dx > obs.halfW - 0.16) {
         p.lane = p.prevLane;
         p.targetX = p.prevLane * LANE_WIDTH;
         p.x = p.targetX;
@@ -741,7 +752,8 @@ export class MetroDashGame {
   }
 
   getActiveMultiplier() {
-    return this.save.baseMultiplier * (this.player.multiplierTimer > 0 ? 2 : 1);
+    const diffMult = this.isExtreme() ? 2 : 1;
+    return this.save.baseMultiplier * diffMult * (this.player.multiplierTimer > 0 ? 2 : 1);
   }
 
   getHudSnapshot() {

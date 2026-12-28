@@ -197,6 +197,7 @@ function defaultSave() {
     },
     muted: false,
     animMode: 'smooth',
+    difficulty: 'easy',
   };
 }
 
