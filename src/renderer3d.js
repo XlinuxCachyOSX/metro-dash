@@ -86,6 +86,7 @@ export class Renderer3D {
       y: 4.8,
       z: -7.5,
       pitch: 0.16,
+      bank: 0,
       focal: 560,
       shakeX: 0,
       shakeY: 0,
@@ -276,18 +277,28 @@ export class Renderer3D {
     const biome = BIOMES[biomeIdx];
 
     const speedZoom = clamp((speed - 24) / 24, 0, 1) * 0.65;
+    const landDip = (1 - (player.squashY || 1)) * 0.45;
     const targetCamX = player.x * 0.56;
-    const targetCamY = 4.9 + player.y * 0.68;
-    const targetCamZ = player.z - (player.jetpackTimer > 0 ? 9.4 : 7.5 + speedZoom);
+    const targetCamY = 4.9 + player.y * 0.68 - landDip;
+    const targetCamZ = player.z - (player.jetpackTimer > 0 ? 9.6 : 7.5 + speedZoom);
     const targetPitch = player.jetpackTimer > 0 ? 0.24 : 0.16;
 
     this.cam.x += (targetCamX - this.cam.x) * 0.18;
-    this.cam.y += (targetCamY - this.cam.y) * 0.16;
+    this.cam.y += (targetCamY - this.cam.y) * 0.18;
     this.cam.z = targetCamZ;
     this.cam.pitch += (targetPitch - this.cam.pitch) * 0.1;
-    this.cam.focal = Math.min(this.width, this.height) * (0.92 - speedZoom * 0.04);
+    this.cam.bank = player.camBank || 0;
+    this.cam.focal = Math.min(this.width, this.height) * (0.92 - speedZoom * 0.05);
     this.cam.shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 24 : 0;
     this.cam.shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 18 : 0;
+
+    const ctx = this.ctx;
+    ctx.save();
+    if (Math.abs(this.cam.bank) > 0.001) {
+      ctx.translate(this.width * 0.5, this.height * 0.5);
+      ctx.rotate(this.cam.bank);
+      ctx.translate(-this.width * 0.5, -this.height * 0.5);
+    }
 
     this.drawSkyAndSkyline(time, biome);
     this.drawGroundAndTracks(biome);
@@ -364,6 +375,7 @@ export class Renderer3D {
 
     // Subtle atmospheric horizon fog band
     this.drawHorizonHaze(biome);
+    ctx.restore();
   }
 
   drawSkyAndSkyline(time, biome) {
@@ -668,7 +680,7 @@ export class Renderer3D {
             left: '#451a03',
             right: '#451a03',
           });
-          const canopyP = this.project(tx, 3.0, tz);
+          const canopyP = this.project(tx + Math.sin(time * 2.2 + tz) * 0.06, 3.0, tz);
           if (canopyP) {
             const cr = clamp(1.25 * canopyP.scale, 5, 72);
             this.drawShadedSphere(canopyP.x, canopyP.y, cr, '#4ade80', '#16a34a', '#14532d');
@@ -1068,7 +1080,9 @@ export class Renderer3D {
       return;
     }
 
+    // Power-up halo + orbiting sparkle
     const r = clamp(0.65 * p.scale, 5, 36);
+    const pulseR = r * (1.28 + Math.sin(time * 7 + col.z) * 0.12);
     const colors = {
       magnet: '#ef4444',
       jetpack: '#38bdf8',
@@ -1081,6 +1095,18 @@ export class Renderer3D {
       sneakers: '👟',
       multiplier: '2x',
     };
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const orbAngle = time * 5 + col.z;
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(p.x + Math.cos(orbAngle) * pulseR, p.y + Math.sin(orbAngle) * pulseR * 0.6, Math.max(2, r * 0.16), 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.save();
     ctx.fillStyle = colors[col.kind] || '#22d3ee';
@@ -1180,19 +1206,24 @@ export class Renderer3D {
     if (isRolling) {
       const pRoll = this.project(player.x, player.y + 0.48, player.z);
       if (pRoll) {
-        const rr = clamp(0.54 * s, 7, 40);
+        const rr = clamp(0.56 * s, 7, 42);
         ctx.save();
         ctx.translate(pRoll.x, pRoll.y);
-        ctx.rotate(player.rollSpin || time * 20);
+        ctx.rotate(player.rollSpin || time * 22);
         this.drawShadedSphere(0, 0, rr, pal.accent, pal.hoodie, pal.hoodieShade);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = Math.max(2, rr * 0.1);
+        // Curled knees & spinning motion arc
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = Math.max(2.5, rr * 0.12);
         ctx.beginPath();
-        ctx.arc(0, 0, rr * 0.72, 0.2, 2.2);
+        ctx.arc(0, 0, rr * 0.78, 0.1, 2.5);
         ctx.stroke();
+        ctx.fillStyle = pal.pants;
+        ctx.beginPath();
+        ctx.arc(-rr * 0.25, rr * 0.35, rr * 0.36, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = pal.shoes;
         ctx.beginPath();
-        ctx.arc(rr * 0.48, -rr * 0.35, rr * 0.24, 0, Math.PI * 2);
+        ctx.arc(rr * 0.5, -rr * 0.36, rr * 0.26, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -1200,10 +1231,10 @@ export class Renderer3D {
       return;
     }
 
-    const phase = time * 18;
-    const swing = isAir ? clamp(player.vy * 0.05, -0.6, 0.85) : Math.sin(phase);
-    const bob = isAir || hasBoard ? 0 : Math.abs(Math.cos(phase)) * 0.14;
-    const shoulderTwist = isAir ? 0 : Math.sin(phase) * 0.05;
+    const phase = player.runPhase || time * 18;
+    const swing = isAir ? clamp(player.vy * 0.055, -0.65, 0.9) : Math.sin(phase);
+    const bob = isAir || hasBoard ? 0 : Math.abs(Math.cos(phase)) * 0.16;
+    const shoulderTwist = isAir ? 0 : Math.sin(phase) * 0.06;
 
     const hipY = player.y + (0.86 + bob) * sqY + dashHop + boardBob;
     const torsoTopY = hipY + 0.74 * sqY;
@@ -1432,13 +1463,21 @@ export class Renderer3D {
       const hr = clamp(0.34 * s, 4, 26);
 
       if (skin.id === 'ninja' || skin.id === 'nova') {
-        const wave = Math.sin(time * 16) * hr * 0.45;
+        const wave1 = Math.sin(time * 18) * hr * 0.52 - dashDir * dashProgress * hr * 0.9;
+        const wave2 = Math.cos(time * 14) * hr * 0.45 - dashDir * dashProgress * hr * 1.1;
         ctx.strokeStyle = skin.id === 'ninja' ? '#ef4444' : pal.accent;
         ctx.lineWidth = Math.max(2.5, hr * 0.38);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(pHead.x, pHead.y + hr * 0.65);
-        ctx.quadraticCurveTo(pHead.x + wave, pHead.y + hr * 1.4, pHead.x - wave * 0.8, pHead.y + hr * 2.1);
+        ctx.bezierCurveTo(
+          pHead.x + wave1,
+          pHead.y + hr * 1.25,
+          pHead.x + wave2,
+          pHead.y + hr * 1.85,
+          pHead.x - wave1 * 0.6,
+          pHead.y + hr * 2.45
+        );
         ctx.stroke();
       }
 
@@ -1573,15 +1612,17 @@ export class Renderer3D {
       const ds = dogP.scale;
       const dw = clamp(0.6 * ds, 5, 38);
       const dh = clamp(0.42 * ds, 4, 28);
-      const dbob = Math.abs(Math.cos(phase * 1.1)) * clamp(0.12 * ds, 1, 8);
+      const dbob = Math.abs(Math.cos(phase * 1.15)) * clamp(0.14 * ds, 1, 9);
+      const dogPitch = Math.cos(phase * 1.15) * 0.14;
       const dx = dogP.x;
       const dy = dogP.y - dbob;
 
-      for (const lx of [-0.32, -0.1, 0.12, 0.34]) {
-        const kick = Math.sin(phase * 1.2 + lx * 8) * dh * 0.28;
+      for (const [idx, lx] of [-0.32, -0.14, 0.14, 0.32].entries()) {
+        const gallopPhase = idx < 2 ? phase * 1.15 : phase * 1.15 + 1.1;
+        const kick = Math.sin(gallopPhase + idx * 0.25) * dh * 0.35;
         this.drawShadedLimb(
           { x: dx + dw * lx, y: dy + dh * 0.32 },
-          { x: dx + dw * lx, y: dy + dh * 0.95 + kick },
+          { x: dx + dw * lx + Math.cos(gallopPhase) * dw * 0.08, y: dy + dh * 0.96 + kick },
           Math.max(2, dw * 0.15),
           '#b45309',
           '#451a03',
@@ -1589,47 +1630,52 @@ export class Renderer3D {
         );
       }
 
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(dogPitch);
+
       // Wagging tail
       ctx.strokeStyle = '#78350f';
       ctx.lineWidth = Math.max(2, dw * 0.12);
       ctx.beginPath();
-      ctx.moveTo(dx - dw * 0.45, dy);
-      ctx.lineTo(dx - dw * 0.75, dy - dh * 0.45 + Math.sin(time * 24) * dh * 0.25);
+      ctx.moveTo(-dw * 0.45, 0);
+      ctx.lineTo(-dw * 0.78, -dh * 0.48 + Math.sin(time * 26) * dh * 0.28);
       ctx.stroke();
 
       // Shaded body + dark saddle coat
-      const dGrad = ctx.createLinearGradient(dx, dy - dh * 0.45, dx, dy + dh * 0.45);
+      const dGrad = ctx.createLinearGradient(0, -dh * 0.45, 0, dh * 0.45);
       dGrad.addColorStop(0, '#451a03');
       dGrad.addColorStop(0.5, '#92400e');
       dGrad.addColorStop(1, '#d97706');
       ctx.fillStyle = dGrad;
       ctx.beginPath();
-      ctx.roundRect(dx - dw * 0.5, dy - dh * 0.45, dw, dh, dw * 0.3);
+      ctx.roundRect(-dw * 0.5, -dh * 0.45, dw, dh, dw * 0.3);
       ctx.fill();
 
       // Pointed ears
       ctx.fillStyle = '#290f02';
       ctx.beginPath();
-      ctx.moveTo(dx - dw * 0.38, dy - dh * 0.38);
-      ctx.lineTo(dx - dw * 0.16, dy - dh * 0.38);
-      ctx.lineTo(dx - dw * 0.28, dy - dh * 0.92);
+      ctx.moveTo(-dw * 0.38, -dh * 0.38);
+      ctx.lineTo(-dw * 0.16, -dh * 0.38);
+      ctx.lineTo(-dw * 0.28, -dh * 0.94);
       ctx.closePath();
       ctx.fill();
 
       ctx.beginPath();
-      ctx.moveTo(dx + dw * 0.16, dy - dh * 0.38);
-      ctx.lineTo(dx + dw * 0.38, dy - dh * 0.38);
-      ctx.lineTo(dx + dw * 0.28, dy - dh * 0.92);
+      ctx.moveTo(dw * 0.16, -dh * 0.38);
+      ctx.lineTo(dw * 0.38, -dh * 0.38);
+      ctx.lineTo(dw * 0.28, -dh * 0.94);
       ctx.closePath();
       ctx.fill();
 
       // Red collar & gold tag
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(dx - dw * 0.36, dy - dh * 0.08, dw * 0.72, dh * 0.18);
+      ctx.fillRect(-dw * 0.36, -dh * 0.08, dw * 0.72, dh * 0.18);
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
-      ctx.arc(dx, dy + dh * 0.15, Math.max(1.5, dw * 0.09), 0, Math.PI * 2);
+      ctx.arc(0, dh * 0.15, Math.max(1.5, dw * 0.09), 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
   }
 

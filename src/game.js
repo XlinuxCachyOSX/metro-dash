@@ -65,6 +65,8 @@ export class MetroDashGame {
       laneSwitchDir: 0,
       squashY: 1,
       rollSpin: 0,
+      runPhase: 0,
+      camBank: 0,
     };
   }
 
@@ -299,10 +301,29 @@ export class MetroDashGame {
 
     this.world.ensureAhead(p.z);
 
-    // Snappier lateral smoothing & squash-and-stretch spring recovery
+    // Snappier lateral smoothing, speed-linked run cycle, camera banking & squash recovery
     p.x += (p.targetX - p.x) * Math.min(1, dt * 18);
     p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
-    if (p.rollTimer > 0) p.rollSpin += dt * 16;
+    p.runPhase += activeSpeed * 0.72 * dt;
+    const targetBank = clamp((p.targetX - p.x) * 0.015, -0.045, 0.045);
+    p.camBank += (targetBank - p.camBank) * Math.min(1, dt * 12);
+    if (p.rollTimer > 0) p.rollSpin += dt * 18;
+
+    // Subtle running footstep dust puffs on ground
+    if (p.y <= p.groundY + 0.1 && p.rollTimer <= 0 && p.jetpackTimer <= 0 && Math.random() < 0.25) {
+      this.particles.push({
+        x: p.x + (Math.random() - 0.5) * 0.35,
+        y: p.y + 0.06,
+        z: p.z - 0.25,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: 0.4 + Math.random() * 0.7,
+        vz: -2.2,
+        size: 0.08,
+        color: 'rgba(203, 213, 225, 0.75)',
+        life: 0.22,
+        maxLife: 0.22,
+      });
+    }
 
     // Timers
     if (p.rollTimer > 0) p.rollTimer = Math.max(0, p.rollTimer - dt);
