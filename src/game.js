@@ -63,6 +63,8 @@ export class MetroDashGame {
       coyoteTimer: 0,
       laneSwitchTimer: 0,
       laneSwitchDir: 0,
+      squashY: 1,
+      rollSpin: 0,
     };
   }
 
@@ -166,6 +168,7 @@ export class MetroDashGame {
     this.player.rollTimer = 0;
     this.player.jumpBuffered = 0;
     this.player.coyoteTimer = 0;
+    this.player.squashY = 1.26;
     this.sound.playJump(superJump);
     this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#e2e8f0', 6);
     this.cb.onMissionEvent('jumps', 1);
@@ -186,6 +189,8 @@ export class MetroDashGame {
   executeRoll() {
     this.player.rollTimer = 0.68;
     this.player.rollBuffered = 0;
+    this.player.rollSpin = 0;
+    this.player.squashY = 0.78;
     this.sound.playRoll();
     this.cb.onMissionEvent('rolls', 1);
   }
@@ -294,8 +299,10 @@ export class MetroDashGame {
 
     this.world.ensureAhead(p.z);
 
-    // Snappier lateral smoothing
+    // Snappier lateral smoothing & squash-and-stretch spring recovery
     p.x += (p.targetX - p.x) * Math.min(1, dt * 18);
+    p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+    if (p.rollTimer > 0) p.rollSpin += dt * 16;
 
     // Timers
     if (p.rollTimer > 0) p.rollTimer = Math.max(0, p.rollTimer - dt);
@@ -332,15 +339,34 @@ export class MetroDashGame {
       p.y += (9.5 - p.y) * Math.min(1, dt * 7);
       p.vy = 0;
       p.groundY = this.computeGroundY(p.x, p.z, p.y);
+      if (Math.random() < 0.7) {
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 0.3,
+          y: p.y + 0.7,
+          z: p.z - 0.35,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -2.5 - Math.random() * 2,
+          vz: -4,
+          size: 0.14,
+          color: Math.random() > 0.4 ? '#fb923c' : '#fde047',
+          life: 0.25,
+          maxLife: 0.25,
+        });
+      }
       if (p.jetpackTimer === 0) {
         p.invulnTimer = 1.2;
       }
     } else {
+      const wasInAir = p.y > p.groundY + 0.25;
       const gravity = 40;
       p.vy -= gravity * dt;
       p.y += p.vy * dt;
       p.groundY = this.computeGroundY(p.x, p.z, p.y);
       if (p.y <= p.groundY) {
+        if (wasInAir) {
+          p.squashY = 0.72;
+          this.spawnBurst(p.x, p.groundY + 0.08, p.z, '#cbd5e1', 5);
+        }
         p.y = p.groundY;
         p.vy = 0;
         p.coyoteTimer = 0.5;
@@ -350,6 +376,22 @@ export class MetroDashGame {
           this.executeRoll();
         }
       }
+    }
+
+    // Subtle rolling dust trail
+    if (p.rollTimer > 0 && p.y <= p.groundY + 0.2 && Math.random() < 0.45) {
+      this.particles.push({
+        x: p.x + (Math.random() - 0.5) * 0.4,
+        y: p.y + 0.12,
+        z: p.z - 0.2,
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: 0.8 + Math.random() * 1.2,
+        vz: -2,
+        size: 0.11,
+        color: '#e2e8f0',
+        life: 0.22,
+        maxLife: 0.22,
+      });
     }
 
     const mult = this.getActiveMultiplier();

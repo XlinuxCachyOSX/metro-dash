@@ -1152,9 +1152,12 @@ export class Renderer3D {
     const dashDir = player.laneSwitchDir || 0;
     const dashHop = !isAir && !isRolling ? dashProgress * 0.26 : 0;
     const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34, -0.48, 0.48);
+    const sqY = player.squashY || 1;
+    const sqX = 1 / Math.sqrt(sqY);
+    const boardBob = hasBoard ? Math.sin(time * 9) * 0.08 : 0;
 
     if (hasBoard) {
-      const bCenter = this.project(player.x, player.y + 0.12, player.z);
+      const bCenter = this.project(player.x, player.y + 0.12 + dashHop + boardBob, player.z);
       if (bCenter) {
         const bw = clamp(1.05 * s, 10, 74);
         const bh = clamp(0.26 * s, 3, 18);
@@ -1177,11 +1180,16 @@ export class Renderer3D {
     if (isRolling) {
       const pRoll = this.project(player.x, player.y + 0.48, player.z);
       if (pRoll) {
-        const rr = clamp(0.52 * s, 7, 38);
+        const rr = clamp(0.54 * s, 7, 40);
         ctx.save();
         ctx.translate(pRoll.x, pRoll.y);
-        ctx.rotate(time * 22);
+        ctx.rotate(player.rollSpin || time * 20);
         this.drawShadedSphere(0, 0, rr, pal.accent, pal.hoodie, pal.hoodieShade);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = Math.max(2, rr * 0.1);
+        ctx.beginPath();
+        ctx.arc(0, 0, rr * 0.72, 0.2, 2.2);
+        ctx.stroke();
         ctx.fillStyle = pal.shoes;
         ctx.beginPath();
         ctx.arc(rr * 0.48, -rr * 0.35, rr * 0.24, 0, Math.PI * 2);
@@ -1193,12 +1201,13 @@ export class Renderer3D {
     }
 
     const phase = time * 18;
-    const swing = isAir ? 0.55 : Math.sin(phase);
-    const bob = isAir ? 0 : Math.abs(Math.cos(phase)) * 0.13;
+    const swing = isAir ? clamp(player.vy * 0.05, -0.6, 0.85) : Math.sin(phase);
+    const bob = isAir || hasBoard ? 0 : Math.abs(Math.cos(phase)) * 0.14;
+    const shoulderTwist = isAir ? 0 : Math.sin(phase) * 0.05;
 
-    const hipY = player.y + 0.86 + bob + dashHop;
-    const torsoTopY = hipY + 0.74;
-    const headY = torsoTopY + 0.38;
+    const hipY = player.y + (0.86 + bob) * sqY + dashHop + boardBob;
+    const torsoTopY = hipY + 0.74 * sqY;
+    const headY = torsoTopY + 0.38 * sqY;
 
     // Lateral motion-streak lines during lane dash
     if (dashProgress > 0.08) {
@@ -1224,15 +1233,25 @@ export class Renderer3D {
 
     const drawLeg = (lx, idx) => {
       const legPhase = idx === 0 ? phase : phase + Math.PI;
-      const stride = isAir ? (idx === 0 ? 0.5 : -0.35) : Math.sin(legPhase);
-      const lift = isAir ? (idx === 0 ? 0.35 : 0.12) : Math.max(0, Math.cos(legPhase)) * 0.32;
+      const airLift =
+        player.vy > 2
+          ? idx === 0
+            ? 0.52
+            : 0.15
+          : player.vy < -2
+          ? 0.08
+          : idx === 0
+          ? 0.36
+          : 0.2;
+      const stride = isAir ? (idx === 0 ? 0.55 : -0.35) : Math.sin(legPhase);
+      const lift = isAir ? airLift : Math.max(0, Math.cos(legPhase)) * 0.34;
 
-      const kneeX = player.x + lx + lean * 0.12;
-      const kneeY = hipY - 0.36 + lift * 0.55;
-      const kneeZ = player.z + stride * 0.22;
+      const kneeX = player.x + lx * sqX + lean * 0.12;
+      const kneeY = hipY - 0.36 * sqY + lift * 0.58;
+      const kneeZ = player.z + stride * 0.24;
 
-      const footX = player.x + lx + lean * 0.22 + dashDir * dashProgress * 0.28;
-      const footY = player.y + dashHop + (isJetpack ? 0.18 : 0.12 + lift);
+      const footX = player.x + lx * sqX + lean * 0.22 + dashDir * dashProgress * 0.28;
+      const footY = player.y + dashHop + boardBob + (isJetpack ? 0.18 : 0.12 + lift);
       const footZ = player.z + stride * 0.12 - (isAir ? 0.15 : 0);
 
       const pHip = this.project(player.x + lx * 0.75, hipY, player.z);
@@ -1259,16 +1278,17 @@ export class Renderer3D {
     };
 
     const drawArm = (side) => {
-      const armSwing = side * -swing * 0.38;
-      const shoulder = this.project(player.x + side * 0.44, torsoTopY - 0.1, player.z);
+      const armSwing = side * -swing * 0.42;
+      const airArm = isAir ? clamp(0.45 + player.vy * 0.03, 0.15, 0.85) : 0;
+      const shoulder = this.project(player.x + side * (0.44 * sqX + shoulderTwist), torsoTopY - 0.1, player.z);
       const elbow = this.project(
-        player.x + side * 0.56,
-        hipY + 0.36 + (isAir ? 0.32 : armSwing * 0.45),
+        player.x + side * 0.58 + dashDir * dashProgress * 0.14,
+        hipY + 0.36 + (isAir ? airArm * 0.55 : armSwing * 0.45),
         player.z + armSwing * 0.08
       );
       const hand = this.project(
-        player.x + side * 0.52,
-        hipY + 0.14 + (isAir ? 0.68 : armSwing),
+        player.x + side * 0.54 + dashDir * dashProgress * 0.2,
+        hipY + 0.14 + (isAir ? airArm : armSwing),
         player.z + armSwing * 0.18
       );
       if (shoulder && elbow && hand) {
@@ -1321,8 +1341,8 @@ export class Renderer3D {
     // 3D-shaded Torso + Backpack
     const pTorso = this.project(player.x, (hipY + torsoTopY) * 0.5, player.z);
     if (pTorso) {
-      const tw = clamp(0.78 * s, 7, 58);
-      const th = clamp(0.88 * s, 8, 64);
+      const tw = clamp(0.78 * s * sqX, 7, 62);
+      const th = clamp(0.88 * s * sqY, 8, 68);
       ctx.save();
       ctx.translate(pTorso.x, pTorso.y);
       ctx.rotate(lean);
@@ -1506,6 +1526,19 @@ export class Renderer3D {
       const pHip = { x: p.x + lx * gw, y: p.y + gh * 0.38 - bob };
       const pFoot = { x: p.x + lx * gw * 1.1, y: p.y + gh * 0.94 + stride * gh * 0.14 };
       this.drawShadedLimb(pHip, pFoot, clamp(0.24 * s, 3, 18), '#1e293b', '#020617', '#475569');
+    });
+
+    // Guard 3D-shaded arms pumping
+    [-1, 1].forEach((side) => {
+      const aSwing = side * Math.sin(phase) * gh * 0.22;
+      this.drawShadedLimb(
+        { x: p.x + side * gw * 0.48, y: p.y - gh * 0.35 - bob },
+        { x: p.x + side * gw * 0.62, y: p.y + gh * 0.08 - bob + aSwing },
+        clamp(0.18 * s, 2.5, 14),
+        '#1e3a8a',
+        '#0f172a',
+        '#3b82f6'
+      );
     });
 
     // Guard 3D-shaded uniform & high-vis vest
