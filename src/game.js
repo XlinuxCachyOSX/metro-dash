@@ -61,6 +61,8 @@ export class MetroDashGame {
       jumpBuffered: 0,
       rollBuffered: 0,
       coyoteTimer: 0,
+      laneSwitchTimer: 0,
+      laneSwitchDir: 0,
     };
   }
 
@@ -138,6 +140,11 @@ export class MetroDashGame {
     this.player.prevLane = oldLane;
     this.player.lane = next;
     this.player.targetX = next * LANE_WIDTH;
+    this.player.laneSwitchTimer = 0.22;
+    this.player.laneSwitchDir = dir;
+    if (this.player.y <= this.player.groundY + 0.2) {
+      this.spawnBurst(this.player.x, this.player.y + 0.1, this.player.z, '#cbd5e1', 5);
+    }
   }
 
   jump() {
@@ -300,6 +307,7 @@ export class MetroDashGame {
     if (p.jumpBuffered > 0) p.jumpBuffered = Math.max(0, p.jumpBuffered - dt);
     if (p.rollBuffered > 0) p.rollBuffered = Math.max(0, p.rollBuffered - dt);
     if (p.coyoteTimer > 0) p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+    if (p.laneSwitchTimer > 0) p.laneSwitchTimer = Math.max(0, p.laneSwitchTimer - dt);
 
     // Trail particles when Hoverboard is active
     if (p.hoverboardTimer > 0 && Math.random() < 0.55) {

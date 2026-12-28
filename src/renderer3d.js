@@ -1147,7 +1147,11 @@ export class Renderer3D {
     const isJetpack = player.jetpackTimer > 0;
     const hasBoard = player.hoverboardTimer > 0;
     const hasSneakers = player.sneakersTimer > 0;
-    const lean = clamp((player.targetX - player.x) * 0.1, -0.35, 0.35);
+
+    const dashProgress = player.laneSwitchTimer > 0 ? Math.sin((player.laneSwitchTimer / 0.22) * Math.PI) : 0;
+    const dashDir = player.laneSwitchDir || 0;
+    const dashHop = !isAir && !isRolling ? dashProgress * 0.26 : 0;
+    const lean = clamp((player.targetX - player.x) * 0.1 + dashDir * dashProgress * 0.34, -0.48, 0.48);
 
     if (hasBoard) {
       const bCenter = this.project(player.x, player.y + 0.12, player.z);
@@ -1192,9 +1196,31 @@ export class Renderer3D {
     const swing = isAir ? 0.55 : Math.sin(phase);
     const bob = isAir ? 0 : Math.abs(Math.cos(phase)) * 0.13;
 
-    const hipY = player.y + 0.86 + bob;
+    const hipY = player.y + 0.86 + bob + dashHop;
     const torsoTopY = hipY + 0.74;
     const headY = torsoTopY + 0.38;
+
+    // Lateral motion-streak lines during lane dash
+    if (dashProgress > 0.08) {
+      const pMid = this.project(player.x, hipY + 0.25, player.z);
+      if (pMid) {
+        ctx.save();
+        ctx.strokeStyle = hasBoard
+          ? `rgba(34, 211, 238, ${dashProgress * 0.85})`
+          : `rgba(255, 255, 255, ${dashProgress * 0.7})`;
+        ctx.lineWidth = Math.max(2, clamp(0.06 * s, 2, 5));
+        ctx.lineCap = 'round';
+        for (const dyOff of [-0.35, 0, 0.35]) {
+          const sy = pMid.y + dyOff * clamp(0.6 * s, 10, 40);
+          const len = clamp(0.95 * s * dashProgress, 12, 68) * -dashDir;
+          ctx.beginPath();
+          ctx.moveTo(pMid.x, sy);
+          ctx.lineTo(pMid.x + len, sy + 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
 
     const drawLeg = (lx, idx) => {
       const legPhase = idx === 0 ? phase : phase + Math.PI;
@@ -1205,8 +1231,8 @@ export class Renderer3D {
       const kneeY = hipY - 0.36 + lift * 0.55;
       const kneeZ = player.z + stride * 0.22;
 
-      const footX = player.x + lx + lean * 0.18;
-      const footY = player.y + (isJetpack ? 0.18 : 0.12 + lift);
+      const footX = player.x + lx + lean * 0.22 + dashDir * dashProgress * 0.28;
+      const footY = player.y + dashHop + (isJetpack ? 0.18 : 0.12 + lift);
       const footZ = player.z + stride * 0.12 - (isAir ? 0.15 : 0);
 
       const pHip = this.project(player.x + lx * 0.75, hipY, player.z);
