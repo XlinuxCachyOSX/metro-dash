@@ -27,7 +27,7 @@
 | **Jump** | `↑` / `W` | Swipe Up |
 | **Roll / Fast Drop** | `↓` / `S` | Swipe Down |
 | **Hoverboard Shield** | `Space` | Double-tap or HUD button |
-| **Pause / Mute** | `P` or `Esc` / `M` | HUD buttons |
+| **Pause / Mute / Fullscreen** | `P` or `Esc` / `M` / `F` | HUD buttons |
 
 ## 💻 Run Locally
 ```bash

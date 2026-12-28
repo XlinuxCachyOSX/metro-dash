@@ -56,6 +56,8 @@ const el = {
 
   btnMuteStart: document.getElementById('btn-mute-start'),
   btnMuteHud: document.getElementById('btn-mute-hud'),
+  btnFsStart: document.getElementById('btn-fullscreen-start'),
+  btnFsHud: document.getElementById('btn-fullscreen-hud'),
 };
 
 let lastMenuSource = 'start';
@@ -316,6 +318,30 @@ function toggleMute() {
 el.btnMuteStart.addEventListener('click', toggleMute);
 el.btnMuteHud.addEventListener('click', toggleMute);
 
+function syncFullscreenButtons() {
+  const isFs = Boolean(document.fullscreenElement);
+  el.btnFsStart.textContent = isFs ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+  el.btnFsHud.title = isFs ? 'Exit Fullscreen (F)' : 'Toggle Fullscreen (F)';
+}
+
+function toggleFullscreen() {
+  const shell = document.getElementById('game-shell') || document.documentElement;
+  if (!document.fullscreenElement) {
+    const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(shell)).catch(() => {});
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+  }
+}
+
+el.btnFsStart.addEventListener('click', toggleFullscreen);
+el.btnFsHud.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  syncFullscreenButtons();
+  game.renderer.resize();
+});
+
 // Shop navigation
 document.getElementById('btn-open-shop').addEventListener('click', () => {
   lastMenuSource = 'start';
@@ -426,6 +452,8 @@ window.addEventListener('keydown', (e) => {
     else if (game.mode === 'paused') game.resume();
   } else if (e.code === 'KeyM') {
     toggleMute();
+  } else if (e.code === 'KeyF') {
+    toggleFullscreen();
   }
 });
 
