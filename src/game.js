@@ -536,12 +536,12 @@ export class MetroDashGame {
       }
 
       const isCoin = col.kind === 'coin';
-      const hitX = Math.abs(col.x - p.x) < (isCoin ? 0.16 : 1.05);
+      const hitX = Math.abs(col.x - p.x) < (isCoin ? 0.01 : 1.05);
       const hitZ = isCoin
-        ? prevZ - 0.14 <= col.z && p.z + 0.14 >= col.z
+        ? prevZ - 0.01 <= col.z && p.z + 0.01 >= col.z
         : Math.abs(col.z - p.z) < 1.2;
       const hitY = isCoin
-        ? Math.abs(col.y - (p.y + (p.rollTimer > 0 ? 0.45 : 0.85))) < 0.32
+        ? Math.abs(col.y - (p.y + (p.rollTimer > 0 ? 0.45 : 0.75))) < 0.01
         : col.y >= p.y - 0.5 && col.y <= p.y + 2.25;
 
       if (hitX && hitZ && hitY) {
